@@ -1,0 +1,138 @@
+{
+  "corpus": {
+    "documents": 29,
+    "markdown_words": 22575,
+    "code_lines": 780
+  },
+  "fixed": {
+    "chunks": 159,
+    "boundaries_inside_blocks": 130,
+    "tokens": {
+      "min": 10,
+      "median": 384,
+      "mean": 347.05,
+      "max": 384
+    },
+    "breaks_by_kind": {
+      "sentence": 108,
+      "function": 25,
+      "table": 47,
+      "list": 22
+    },
+    "chunks_with_breaks": 149,
+    "break_percent": 93.71,
+    "context_by_kind": {
+      "orphan_heading": 0,
+      "missing_signature": 17,
+      "missing_table_header": 27
+    },
+    "chunks_without_context": 44,
+    "without_context_percent": 27.67,
+    "examples": [
+      {
+        "source": "projects/day-02/README.md",
+        "line": 1,
+        "offset": 0,
+        "breaks": [
+          "table"
+        ],
+        "start": "# День 2. Формат ответа\n\nОдин вопрос, пять вариантов по три повтора — **15 запросов** к DeepSeek V4 Flash\nчерез Polza.ai",
+        "end": "все части вопроса раскрыты |\n| Формат словами | 102, 91, 81 | Инструкция вернуть JSON сработала 3/3 раза |\n| Только max_"
+      },
+      {
+        "source": "projects/day-02/README.md",
+        "line": 32,
+        "offset": 1155,
+        "breaks": [
+          "sentence",
+          "table"
+        ],
+        "start": "tokens=50 | 50, 50, 50 | Все ответы оборвались посреди текста, `finish_reason=length` |\n| Stop sequence | 20, 20, 20 | О",
+        "end": "имита и stop\nоцениваем содержание и завершённость. Три повтора одного вопроса характеризуют\nэтот прогон, а не надёжность"
+      },
+      {
+        "source": "projects/day-02/README.md",
+        "line": 52,
+        "offset": 2542,
+        "breaks": [
+          "sentence"
+        ],
+        "start": " модели на любых задачах.\n",
+        "end": " модели на любых задачах.\n"
+      }
+    ]
+  },
+  "structural": {
+    "chunks": 192,
+    "boundaries_inside_blocks": 24,
+    "tokens": {
+      "min": 22,
+      "median": 328.0,
+      "mean": 288.84,
+      "max": 383
+    },
+    "breaks_by_kind": {
+      "sentence": 0,
+      "function": 15,
+      "table": 11,
+      "list": 6
+    },
+    "chunks_with_breaks": 32,
+    "break_percent": 16.67,
+    "context_by_kind": {
+      "orphan_heading": 0,
+      "missing_signature": 8,
+      "missing_table_header": 6
+    },
+    "chunks_without_context": 14,
+    "without_context_percent": 7.29,
+    "examples": [
+      {
+        "source": "projects/day-06/README.md",
+        "line": 155,
+        "offset": 7113,
+        "breaks": [
+          "table"
+        ],
+        "start": "| Вопрос | Ответ модели |\n| --- | --- |\n",
+        "end": "| Вопрос | Ответ модели |\n| --- | --- |\n"
+      },
+      {
+        "source": "projects/day-06/README.md",
+        "line": 157,
+        "offset": 7153,
+        "breaks": [
+          "table"
+        ],
+        "start": "| Объясни простыми словами, что такое API. | Конечно! Вот простое объяснение:<br><br>**API** (Application Programming In",
+        "end": "ме целиком.<br><br>В двух словах: **API — это мостик, который позволяет разным программам общаться друг с другом**. 🚀 |\n"
+      },
+      {
+        "source": "projects/day-06/README.md",
+        "line": 158,
+        "offset": 8360,
+        "breaks": [
+          "table"
+        ],
+        "start": "| Какой учебный курс USD к RUB задан в программе? | В программе задан фиксированный учебный курс: **1 USD = 90 RUB**. |\n",
+        "end": ",402 | 2 353 / 213 | 0,02083902 |\n| Всего | 3 вопроса, 3 вызова инструментов | 6 | 23,883 | 4 448 / 666 | 0,04787124 |\n\n"
+      }
+    ]
+  },
+  "same_source_example": {
+    "fixed": {
+      "chunk_id": "fixed:projects/day-20/hub.py:3668-4398",
+      "line_start": 85,
+      "line_end": 104,
+      "section": "Hub.call",
+      "text": " \"text\"]\n                result = {\"error\" if reply.isError else \"text\": \"\\n\".join(texts)}\n        self.results[alias] = result\n        log(\"Ответ MCP\", result)\n        return result\n\n\n@asynccontextmanager\nasync def connected(folder, scenario):\n    hub = Hub()\n    async with AsyncExitStack() as stack:\n        for owner, params in commands(folder, scenario).items():\n            try:\n                await hub.connect(stack, owner, params)\n            except Exception as exc:\n                hub.down[owner] = f\"{type(exc).__name__}: {exc}\"\n                log(\"Недоступен при старте\", {owner: hub.down[owner]})\n        log(\"Каталог модели\", list(hub.routes))\n        yield hub\n    log(\"Соединения закрыты\", list(hub.sessions))\n"
+    },
+    "structural": {
+      "chunk_id": "structural:projects/day-20/hub.py:2795-3853",
+      "line_start": 68,
+      "line_end": 91,
+      "section": "Hub.call",
+      "text": "    async def call(self, alias, args):\n        if alias not in self.routes:\n            return {\"error\": f\"Инструмент {alias} отсутствует в каталоге\"}\n        owner, name = self.routes[alias]\n        if owner in self.down:\n            return {\"error\": self.down[owner]}\n        log(\"Маршрут\", {\"alias\": alias, \"server\": owner, \"tool\": name, \"arguments\": args})\n        self.trace.append(alias)\n        try:\n            with anyio.fail_after(15):\n                reply = await self.sessions[owner].call_tool(name, args)\n        except Exception as exc:\n            self.down[owner] = f\"Сервер {owner} недоступен: {type(exc).__name__}: {exc}\"\n            result = {\"error\": self.down[owner]}\n        else:\n            result = reply.structuredContent\n            if reply.isError or result is None:\n                texts = [part.text for part in reply.content if part.type == \"text\"]\n                result = {\"error\" if reply.isError else \"text\": \"\\n\".join(texts)}\n        self.results[alias] = result\n        log(\"Ответ MCP\", result)\n        return result\n\n\n"
+    }
+  }
+}
