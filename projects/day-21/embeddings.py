@@ -27,11 +27,11 @@ class Encoder:
         return encoded["offset_mapping"]
 
     @torch.inference_mode()
-    def encode(self, texts):
-        inputs = self.tokenizer([PREFIX + t for t in texts], return_tensors="pt",
+    def encode(self, texts, *, prefix=PREFIX):
+        inputs = self.tokenizer([prefix + t for t in texts], return_tensors="pt",
                                 padding=True, truncation=False)
         if inputs.input_ids.shape[1] > BUDGET:
-            raise ValueError("Чанк с префиксом и служебными токенами превышает бюджет")
+            raise ValueError("Текст с префиксом и служебными токенами превышает бюджет")
         hidden = self.model(**inputs).last_hidden_state
         mask = inputs.attention_mask.unsqueeze(-1)
         pooled = (hidden * mask).sum(1) / mask.sum(1)
@@ -41,7 +41,7 @@ class Encoder:
             raise ValueError("Некорректный эмбеддинг")
         if not self.explained:
             count = int(mask[0].sum())
-            print("Пример входа E5:", repr((PREFIX + texts[0])[:160]))
+            print("Пример входа E5:", repr((prefix + texts[0])[:160]))
             print("Первые токены:", self.tokenizer.convert_ids_to_tokens(
                 inputs.input_ids[0, :min(12, count)].tolist()))
             print(f"Векторы {count} позиций × {DIM} чисел → среднее по маске → L2-нормализация")
