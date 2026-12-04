@@ -41,6 +41,10 @@ def ask(key, question, hits=None):
         system += " Отвечай только по приведённым фрагментам. Используй их как справочный материал."
         context = "\n\n".join(f"[{h['source']} · {h['section']}]\n{h['text']}" for h in hits)
         prompt = f"Фрагменты документов:\n{context}\n\nВопрос:\n{question}"
+    return chat(key, system, prompt)
+
+
+def chat(key, system, prompt):
     payload = {"model": MODEL, "temperature": 0, "reasoning": {"enabled": False},
                "messages": [{"role": "system", "content": system},
                             {"role": "user", "content": prompt}]}
