@@ -1,4 +1,4 @@
-"""Поиск по структурному SQLite-индексу Дня 21."""
+"""Поиск по SQLite-индексу Дня 21."""
 
 import sqlite3
 import sys
@@ -15,14 +15,14 @@ QUERY_PREFIX = "query: "
 
 
 class SearchIndex:
-    def __init__(self, path):
+    def __init__(self, path, *, strategy="structural", encoder=None):
         path = Path(path).resolve()
         if not path.is_file():
             raise FileNotFoundError(f"Не найден индекс Дня 21: {path}")
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
             metadata = dict(db.execute("SELECT key, value FROM metadata"))
             required = {
-                "strategy": "structural",
+                "strategy": strategy,
                 "model": MODEL,
                 "revision": REVISION,
                 "dimensions": str(DIM),
@@ -47,11 +47,11 @@ class SearchIndex:
                 vectors.append(np.frombuffer(blob, dtype="<f4"))
                 self.chunks.append(chunk)
         if not vectors:
-            raise ValueError("Структурный индекс Дня 21 пуст")
+            raise ValueError("Индекс Дня 21 пуст")
         self.vectors = np.stack(vectors)
         if not np.allclose(np.linalg.norm(self.vectors, axis=1), 1, atol=1e-5):
             raise ValueError("Индекс содержит некорректные или ненормализованные векторы")
-        self.encoder = Encoder()
+        self.encoder = Encoder() if encoder is None else encoder
 
     def search(self, question, k=3):
         if not question.strip() or k < 1:
