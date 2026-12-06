@@ -1,6 +1,6 @@
 """Текущий снимок и отдельный журнал изменений для каждой задачи."""
 import sqlite3
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,8 +33,8 @@ class Memory:
             db.execute('BEGIN IMMEDIATE')
             yield db
 
-    def arrive(self, task, message=None):
-        with self.transaction() as db:
+    def arrive(self, task, message=None, *, connection=None):
+        with (self.transaction() if connection is None else nullcontext(connection)) as db:
             db.execute('INSERT OR IGNORE INTO tasks(name) VALUES (?)', (task,))
             at = now()
             seq = db.execute('INSERT INTO arrivals(at) VALUES (?)', (at,)).lastrowid
@@ -42,8 +42,8 @@ class Memory:
                 db.execute('INSERT INTO sources VALUES (?,?)', (seq, message))
             return at, seq
 
-    def snapshot(self, task):
-        with self.transaction() as db:
+    def snapshot(self, task, *, connection=None):
+        with (self.transaction() if connection is None else nullcontext(connection)) as db:
             rows = db.execute('SELECT kind,key,value,at FROM facts WHERE task=? ORDER BY kind,key', (task,))
             closed = db.execute('SELECT closed FROM tasks WHERE name=?', (task,)).fetchone()
             return {'task': task, 'closed': bool(closed and closed[0]), 'facts': [dict(r) for r in rows]}
@@ -59,8 +59,8 @@ class Memory:
         db.execute('INSERT INTO log(task,kind,key,event,old,new,at,seq) VALUES (?,?,?,?,?,?,?,?)',
                    (task, kind, key, event, old, new, *stamp))
 
-    def apply(self, task, changes, stamp):
-        with self.transaction() as db:
+    def apply(self, task, changes, stamp, *, connection=None):
+        with (self.transaction() if connection is None else nullcontext(connection)) as db:
             if changes and db.execute('SELECT closed FROM tasks WHERE name=?', (task,)).fetchone()[0]:
                 raise ValueError('Задача завершена. Для новых записей откройте другую задачу.')
             events = []
