@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Локальный чат</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Локальный чат</h1>
+      <p id="status" role="status">Готов к запросу</p>
+    </header>
+    <ol id="messages" aria-label="Диалог"></ol>
+    <form id="composer">
+      <label for="prompt">Сообщение</label>
+      <textarea id="prompt" rows="3" maxlength="4000" placeholder="Что хочешь спросить?" required></textarea>
+      <div class="actions">
+        <button id="stop" type="button" hidden>Стоп</button>
+        <button id="send" type="submit">Отправить</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
