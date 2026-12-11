@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #192622;
+  background: #f3f5f0;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+main {
+  width: min(740px, 100% - 2rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+header { padding: 2rem 0 1rem; border-bottom: 1px solid #d4dcd4; }
+h1 { margin: 0 0 0.4rem; font-size: 1.8rem; letter-spacing: -0.035em; }
+#status { margin: 0; color: #38634b; }
+#messages { flex: 1; list-style: none; padding: 0; }
+
+.message {
+  margin: 0 0 1rem;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.85rem 1rem;
+}
+
+.message.user { background: #e2ebe0; margin-inline-start: 1.5rem; }
+.author { font-size: 0.85rem; font-weight: 700; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0 0; }
+.note { color: #a12720; margin: 0.45rem 0 0; font-size: 0.9rem; }
+.note:empty, .answer:empty { display: none; }
+
+form {
+  position: sticky;
+  bottom: 0;
+  background: #f3f5f0;
+  padding: 0.8rem 0 1rem;
+  border-top: 1px solid #d4dcd4;
+}
+
+label { display: block; margin: 0 0 0.4rem; font-size: 0.9rem; }
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #a7b9ac;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.actions { display: flex; justify-content: end; gap: 0.5rem; margin-top: 0.6rem; }
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #216345;
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  background: #216345;
+  color: white;
+}
+
+button:disabled { opacity: 0.55; cursor: default; }
+#stop { background: #fff; color: #216345; }
+:focus-visible { outline: 2px solid #216345; outline-offset: 2px; }
