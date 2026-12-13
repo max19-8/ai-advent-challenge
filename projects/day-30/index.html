@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гибридный RAG-чат</title>
+<style>
+:root { color-scheme: light; font: 16px system-ui, sans-serif; background:#f1f5f4; color:#142622; }
+* { box-sizing: border-box; }
+main { max-width: 780px; margin: 0 auto; padding: 36px 18px; }
+h1 { font-size: 1.8rem; margin: 0 0 .5rem; }
+#status { color:#1e6550; font-weight:600; }
+form, article { padding: 1rem; margin-top: 1rem; background: white; border: 1px solid #d0ded9; border-radius: 12px; }
+label:not(.option) { display: block; font-weight: 600; margin: .6rem 0 .3rem; }
+textarea { display:block; width:100%; padding:.65rem; font:inherit; resize:vertical; border:1px solid #869d94; border-radius:6px; }
+.options { display:flex; gap:1rem; flex-wrap:wrap; margin: 1rem 0; }
+button { background:#205c4a; color:white; border:0; border-radius:6px; font:inherit; padding:.5rem .9rem; cursor:pointer; }
+button:disabled { opacity:.5; }
+article p { white-space:pre-wrap; overflow-wrap:anywhere; }
+article h2 { margin:.1rem 0 .4rem; font-size:1.1rem; }
+.reason { color:#56665f; }
+</style>
+<main>
+  <h1>Гибридный RAG-чат</h1>
+  <p id="status" role="status">Проверяем режим…</p>
+  <form id="chat">
+    <label for="question">Вопрос</label>
+    <textarea id="question" rows="2" maxlength="1200" required></textarea>
+    <label for="reference">Текст источника, если вопрос о твоём документе</label>
+    <textarea id="reference" rows="3" maxlength="40000" placeholder="Можно оставить пустым для поиска по материалам курса"></textarea>
+    <div class="options">
+      <label class="option"><input id="cloud" type="checkbox"> Разрешить облако для этого запроса</label>
+      <label class="option"><input id="accuracy" type="checkbox"> Перепроверить в облаке</label>
+    </div>
+    <button type="submit">Отправить</button>
+  </form>
+  <section id="results" aria-label="Ответы"></section>
+</main>
+<script>
+const form = document.querySelector("#chat");
+const status = document.querySelector("#status");
+const cloud = document.querySelector("#cloud");
+const accuracy = document.querySelector("#accuracy");
+let modeLabel = "Только локально";
+
+fetch("/api/status").then(r => r.json()).then(data => {
+  cloud.disabled = !data.cloud_configured || data.offline;
+  accuracy.disabled = true;
+  modeLabel = data.offline ? "Офлайн · только локально"
+    : data.cloud_configured ? "Локально · облако можно разрешить" : "Только локально";
+  status.textContent = modeLabel;
+}).catch(() => {
+  status.textContent = "Локальный сервер недоступен.";
+});
+cloud.addEventListener("change", () => {
+  accuracy.disabled = !cloud.checked;
+  if (!cloud.checked) accuracy.checked = false;
+});
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = form.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
+  status.textContent = "Сначала отвечает локальная модель…";
+  const card = document.createElement("article");
+  const add = (tag, text, cls) => {
+    if (!text) return;
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (cls) element.className = cls;
+    card.append(element);
+  };
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        question: document.querySelector("#question").value,
+        reference: document.querySelector("#reference").value,
+        permit_cloud: cloud.checked && !cloud.disabled,
+        high_accuracy: accuracy.checked && !accuracy.disabled,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    status.textContent = data.mode_label;
+    modeLabel = data.mode_label;
+    add("h2", {local:"Ответ с Mac", cloud:"Ответ из облака", unanswered:"Ответ не подтверждён"}[data.route]);
+    add("p", data.answer);
+    add("p", data.clarification);
+    add("p", data.reason, "reason");
+    for (const citation of data.citations) {
+      add("p", citation.source + " · " + citation.section + "\n«" + citation.quote + "»");
+    }
+  } catch (error) {
+    status.textContent = modeLabel;
+    add("h2", "Запрос прерван");
+    add("p", error.message);
+  } finally {
+    cloud.checked = false;
+    accuracy.checked = false;
+    accuracy.disabled = true;
+    button.disabled = false;
+    document.querySelector("#results").prepend(card);
+  }
+});
+</script>
+</html>
