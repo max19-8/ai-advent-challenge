@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.turbo/
+.expo/
+android/
+ios/
+*.apk
+*.jks
+*.keystore
+*.log
+test-results/
+playwright-report/
+.data/
+.pnpm-store/
+artifacts/
+
+*.p12

@@ -1,8 +1,8 @@
-name: Travel Explorer
+name: Travel Explorer · День 32
 on:
   pull_request:
     paths:
-      - 'projects/day-31/**'
+      - 'projects/day-32/**'
       - '.github/workflows/day-31.yml'
   push:
     branches: [main]
@@ -11,7 +11,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: projects/day-31
+    working-directory: projects/day-32
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: travel-android-${{ github.sha }}
-          path: projects/day-31/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
+          path: projects/day-32/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
           if-no-files-found: error
           retention-days: 14
   publish:
@@ -80,7 +80,7 @@ jobs:
       - id: image
         uses: docker/build-push-action@v6
         with:
-          context: projects/day-31
+          context: projects/day-32
           push: true
           tags: ghcr.io/max19-8/ai-advent-challenge/travel:${{ github.sha }}
           labels: |
