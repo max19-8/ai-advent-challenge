@@ -34,3 +34,4 @@
 | 28 | [Локальная LLM и RAG](projects/day-28/) |
 | 29 | [Оптимизация локальной LLM](projects/day-29/) |
 | 30 | [Гибридная LLM — локально и в облаке](projects/day-30/) |
+| 31 | [Travel Explorer · свой AI-сервис с нуля](projects/day-31/) |
