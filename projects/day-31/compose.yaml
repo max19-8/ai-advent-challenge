@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      POLZA_API_KEY: ${POLZA_API_KEY:-}
+      POLZA_MODEL: ${POLZA_MODEL:-deepseek/deepseek-v4-flash}
+      APP_VERSION: ${APP_VERSION:-local}
+      TRUST_PROXY: "1"
+    volumes:
+      - usage:/srv/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  usage:
+  caddy_data:
+  caddy_config:

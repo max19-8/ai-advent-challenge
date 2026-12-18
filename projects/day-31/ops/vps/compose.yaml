@@ -1,0 +1,32 @@
+name: travel-explorer
+services:
+  app:
+    image: ghcr.io/max19-8/ai-advent-challenge/travel@${DIGEST:?missing digest}
+    restart: unless-stopped
+    env_file: /etc/travel-explorer/app.env
+    environment:
+      APP_VERSION: ${REVISION:?missing revision}
+      TRUST_PROXY: "1"
+    volumes:
+      - usage:/srv/data
+    logging: &logging
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    logging: *logging
+volumes:
+  usage:
+  certificates:
+  caddy_config:

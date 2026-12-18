@@ -1,0 +1,120 @@
+name: Travel Explorer
+on:
+  pull_request:
+    paths:
+      - 'projects/day-31/**'
+      - '.github/workflows/day-31.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: projects/day-31
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check && pnpm run test && pnpm run build
+      - run: bash tests/deploy.sh
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run e2e
+      - run: docker build -t travel:check .
+        if: github.event_name == 'pull_request'
+  android:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run apk
+        env:
+          EXPO_PUBLIC_API_URL: https://travel.62-113-107-210.sslip.io
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+      - name: Sign cloud APK
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash ops/sign-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: travel-android-${{ github.sha }}
+          path: projects/day-31/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: projects/day-31
+          push: true
+          tags: ghcr.io/max19-8/ai-advent-challenge/travel:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/max19-8/ai-advent-challenge
+  deploy:
+    needs: [publish, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: travel-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy only the current main revision
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(git ls-remote origin refs/heads/main | cut -f1)
+          [[ "$GITHUB_SHA" == "$current" ]] || { echo "Superseded"; exit 0; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$key"
+          unset DEPLOY_KEY
+          printf '%s\n' "$DIGEST" "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" |
+            ssh -T -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=travel-vps \
+              -o UserKnownHostsFile=ops/known_hosts "$VPS_USER@$VPS_HOST" deploy

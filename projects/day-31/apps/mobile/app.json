@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Travel Explorer",
+    "slug": "travel-explorer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "dev.aiadvent.travelexplorer",
+      "versionCode": 1
+    }
+  }
+}
