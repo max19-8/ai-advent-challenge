@@ -25,6 +25,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check && pnpm run test && pnpm run build
       - run: bash tests/deploy.sh
+      - run: bash tests/preview.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run e2e
       - run: bash tests/drill.sh

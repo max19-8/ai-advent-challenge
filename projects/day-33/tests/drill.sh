@@ -11,3 +11,6 @@ trap cleanup EXIT
 "${stack[@]}" build app
 "${stack[@]}" up -d --no-build --wait --wait-timeout 120
 pnpm --filter @travel/api exec tsx ../../tests/drill.ts
+
+# Repeat through the same temporary API used for the pre-merge Telegram drill.
+"${stack[@]}" exec -T -e APP_VERSION=preview-day-33 -e DRILL_CI=1 app node --input-type=module < ops/preview/incident.mjs

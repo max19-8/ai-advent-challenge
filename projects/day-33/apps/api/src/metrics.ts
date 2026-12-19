@@ -43,7 +43,7 @@ export class MetricsStore {
 let store:MetricsStore|undefined
 export function monitoring(){
   if(!store){
-    const dir=process.env.DATA_DIR||'.data'
+    const dir=process.env.MONITOR_DB_DIR||process.env.DATA_DIR||'.data'
     mkdirSync(dir,{recursive:true})
     store=new MetricsStore(join(dir,'monitor.sqlite'))
   }
