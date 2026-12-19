@@ -25,6 +25,21 @@ case "${1:-up}" in
   incident)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose exec -T app node --input-type=module" < ops/preview/incident.mjs
     exit 0 ;;
+  observer)
+    pnpm --filter @travel/api run build
+    "${ssh_admin[@]}" "$dest" "cd $remote && bash -ec '
+      umask 077
+      exec 9>.bot.lock
+      flock -w 30 9
+      curl -fsS http://127.0.0.1:3310/api/v1/health | grep -q preview-day-33
+      test -s telegram.env
+      cat > dist/observer.next
+      docker compose exec -T observer node --check - < dist/observer.next
+      chmod 644 dist/observer.next
+      mv dist/observer.next dist/observer.js
+      docker compose restart observer
+    '" < apps/api/dist/observer.js
+    exit 0 ;;
   telegram)
     export LC_ALL=C
     read -rs -p 'Токен бота из BotFather целиком, включая цифры до двоеточия: ' bot
@@ -49,7 +64,7 @@ case "${1:-up}" in
   down)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose down && : > telegram.env"
     exit 0 ;;
-  *) echo 'Usage: bash ops/preview.sh [up|open|check|telegram|incident|down]' >&2; exit 2 ;;
+  *) echo 'Usage: bash ops/preview.sh [up|open|check|observer|telegram|incident|down]' >&2; exit 2 ;;
 esac
 if [[ -s "$HOME/.local/share/travel-explorer/monitor-token" ]]; then
   tr -d '\n' < "$HOME/.local/share/travel-explorer/monitor-token" | pbcopy

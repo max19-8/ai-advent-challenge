@@ -120,3 +120,27 @@ test('Polza outage falls back to deterministic summary',async()=>{
   expect(answer).toContain('ИИ недоступен')
   expect(api.read).toHaveBeenCalledWith('5m',now)
 })
+
+test('multi-part question uses one daily snapshot and returns every tool result',async()=>{
+  const {api,read}=fixture()
+  api.read.mockResolvedValue({...read('today',now),calls:4,tools:{compare:1}})
+  const names=['getCosts','getExpensiveRequests','getSlowRequests','getToolsUsage']
+  const actions=names.map(name=>({id:name,type:'function',function:{name,arguments:'{"period":"today"}'}}))
+  const call=vi.fn(async(_url:unknown,_options?:RequestInit)=>Response.json({choices:[{message:{content:'Итог'}}]}))
+  call.mockResolvedValueOnce(Response.json({choices:[{message:{tool_calls:actions}}]}))
+  const record=vi.fn()
+  const answer=await ask('Сколько потратили сегодня?',now,{api,key:'mock',model:'test',reserve:()=>true,call,usedTool:record,failCall:vi.fn()})
+  expect(api.read.mock.calls).toEqual([['today',now]])
+  expect(record.mock.calls.flat()).toEqual(names)
+  const messages=JSON.parse(String(call.mock.calls[1][1]?.body)).messages
+  expect(messages.slice(3).map((m:{tool_call_id:string})=>m.tool_call_id)).toEqual(names)
+  expect(answer).toContain('compare × 1')
+  expect(answer).toContain('Итог')
+})
+test('daily fallback distinguishes quota from provider errors',async()=>{
+  const {api}=fixture()
+  const opts={api,key:'mock',model:'test',reserve:()=>false,call:async()=>new Response(null,{status:401}),usedTool,failCall}
+  expect(await ask('Сегодня?',now,opts)).toContain('дневной лимит')
+  expect(await ask('Сегодня?',now,{...opts,reserve:()=>true})).toContain('HTTP 401')
+  expect(api.read.mock.calls).toEqual([['today',now],['today',now]])
+})

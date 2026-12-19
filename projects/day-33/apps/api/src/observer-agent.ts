@@ -18,7 +18,7 @@ const toolCall=z.object({
 })
 const completion=z.object({choices:z.array(z.object({message:z.object({
   content:z.string().nullish(),reasoning_content:z.string().nullish(),
-  tool_calls:z.array(toolCall).max(1).nullish()
+  tool_calls:z.array(toolCall).max(operations.length).nullish()
 })})).nonempty()})
 
 type AgentOptions={
@@ -41,37 +41,50 @@ export async function ask(question:string,now:number,opts:AgentOptions){
     'Для нескольких показателей используй getSummary. Получив результат, дай вывод по-русски до 3 предложений. '+
     'Используй только факты из ответа инструмента. Не придумывай причины. У тебя нет прав менять сервис.'},
     {role:'user',content:question}]
+  const fallback:Period=/сегодня|за день/iu.test(question)?'today':/вчера/iu.test(question)?'yesterday':'5m'
+  const summary=async(reason:string)=>reason+' Сводка '+({today:'за сегодня',yesterday:'за вчера','5m':'за 5 минут'} as const)[fallback]+':\n'+await status(api,fallback,now)
+  let reason='Нет ответа от модели наблюдателя.'
   async function request(first:boolean) {
-    if(!key || !opts.reserve()) throw Error('Observer limit')
+    if(!key){reason='У наблюдателя не настроен ключ модели.';throw Error(reason)}
+    if(!opts.reserve()){reason='Исчерпан дневной лимит вызовов наблюдателя.';throw Error(reason)}
     const response=await opts.call('https://polza.ai/api/v1/chat/completions',{
       method:'POST',signal:AbortSignal.timeout(20000),redirect:'error',
       headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
       body:JSON.stringify({model,messages,max_tokens:800,...(first?{tools,tool_choice:'auto'}:{})})
     })
-    if(!response.ok) throw Error('Polza HTTP failure')
+    if(!response.ok){reason='ИИ недоступен. Polza HTTP '+response.status+'.';throw Error(reason)}
     try{return completion.parse(await response.json()).choices[0].message}
-    catch{opts.failCall('schema');throw Error('Invalid completion')}
+    catch{opts.failCall('schema');reason='Не удалось разобрать ответ модели.';throw Error(reason)}
   }
   let first
   try{first=await request(true)}
-  catch{return 'ИИ недоступен или исчерпан лимит. Сводка за 5 минут:\n'+await status(api,'5m',now)}
-  const action=first.tool_calls?.[0]
-  const operation=operations.find(item=>item.name===action?.function.name)
-  let args
+  catch{return summary(reason)}
+  // Validate the entire batch before reading metrics. All tools share one snapshot.
+  const actions=first.tool_calls??[]
+  let batch
   try{
-    if(!operation||!action) throw Error()
-    args=range.parse(JSON.parse(action.function.arguments))
+    if(!actions.length || new Set(actions.map(a=>a.id)).size!==actions.length)throw Error()
+    batch=actions.map(action=>{
+      const operation=operations.find(item=>item.name===action.function.name)
+      if(!operation)throw Error()
+      const {period}=range.parse(JSON.parse(action.function.arguments))
+      return {action,operation,period}
+    })
+    if(new Set(batch.map(b=>b.period)).size!==1)throw Error()
   }catch{
     opts.failCall('schema')
-    return 'Не удалось выбрать операцию. Сводка за 5 минут:\n'+await status(api,'5m',now)
+    return summary('Не удалось выбрать операции за один период.')
   }
-  opts.usedTool(operation.name)
   let report
-  try{report=await api.read(args.period,now)}
+  try{report=await api.read(batch[0].period,now)}
   catch{opts.failCall('tool');return down(await api.probe())}
-  const facts=formatReport(report,operation.focus)
+  messages.push({role:'assistant',...first})
+  for(const {operation,action} of batch){
+    opts.usedTool(operation.name)
+    messages.push({role:'tool',tool_call_id:action.id,content:formatReport(report,operation.focus)})
+  }
+  const facts=formatReport(report,batch.length===1?batch[0].operation.focus:'summary')
   if(!report.calls) return facts
-  messages.push({role:'assistant',...first},{role:'tool',tool_call_id:action.id,content:facts})
   try{
     const answer=await request(false)
     if(answer.content?.trim() && !answer.tool_calls?.length) return answer.content.trim().slice(0,800)+'\n\n'+facts
