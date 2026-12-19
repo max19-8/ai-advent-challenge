@@ -1,0 +1,122 @@
+import {test,expect,vi,afterEach} from 'vitest'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {ask} from '../apps/api/src/observer-agent.ts'
+import {monitoringApi,windowFor,type Period} from '../apps/api/src/observer-report.ts'
+import {observer,observerState} from '../apps/api/src/observer-runtime.ts'
+import {MetricsStore,track,modelCall,usedTool,failCall,day} from '../apps/api/src/metrics.ts'
+import {report} from '../apps/api/src/reports.ts'
+
+const now=Date.parse('2026-12-19T09:00:00+04:00')
+const cleanups:(()=>void)[]=[]
+afterEach(()=>{for(const clean of cleanups.splice(0))clean()})
+function fixture(){
+  const dir=mkdtempSync(join(tmpdir(),'observer-'))
+  const db=new MetricsStore(':memory:')
+  cleanups.push(()=>{db.close();rmSync(dir,{recursive:true,force:true})})
+  function read(period:Period,time:number){
+    const {from,to}=windowFor(period,time)
+    return report(db,from,to,true,time)
+  }
+  const api={read:vi.fn(async(period:Period,time:number)=>read(period,time)),probe:vi.fn(async()=>false)}
+  const bot={notify:vi.fn(async(_text:string)=>{}),poll:vi.fn(async(_offset:number)=>[{next:5,text:'/status'}])}
+  const state=observerState(dir)
+  const question=vi.fn(async()=>'answer')
+  return {api,bot,state,question,dir,db,read}
+}
+test('09:00 Ulyanovsk, yesterday, daily report persists across restart',async()=>{
+  const setup=fixture()
+  const job=observer(setup)
+  await job.tick(now-1)
+  expect(setup.bot.notify).not.toHaveBeenCalled()
+  await job.tick(now)
+  await observer({...setup,state:observerState(setup.dir)}).tick(now+50000)
+  expect(setup.bot.notify).toHaveBeenCalledTimes(1)
+  expect(setup.bot.notify.mock.calls[0][0]).toContain('2026-12-18 00:00 — 2026-12-19 00:00')
+  expect(windowFor('30d',now)).toEqual({from:now-day*30,to:now})
+})
+test('spike and budget alerts fire once, retry failed send and rearm after recovery',async()=>{
+  const setup=fixture()
+  const job=observer(setup)
+  const alarm={...setup.read('5m',now),failures:3,calls:10,errors:{'HTTP 503':3},todayRub:51,budgetRub:50}
+  setup.api.read.mockResolvedValue(alarm)
+  setup.bot.notify.mockRejectedValueOnce(Error('offline'))
+  await expect(job.tick(now-100000)).rejects.toThrow()
+  await job.tick(now-90000)
+  const restarted=observer({...setup,state:observerState(setup.dir)})
+  await restarted.tick(now-80000)
+  expect(setup.bot.notify).toHaveBeenCalledTimes(3)
+  expect(setup.bot.notify.mock.calls[1][0]).toMatch(/30.0%.*HTTP 503/)
+  expect(setup.bot.notify.mock.calls[2][0]).toContain('51 ₽')
+  setup.api.read.mockResolvedValueOnce({...alarm,failures:2})
+  await restarted.tick(now-60000)
+  await restarted.tick(now-30000)
+  expect(setup.bot.notify).toHaveBeenCalledTimes(4)
+})
+test('owner commands work independently of model, offset and quota survive restart',async()=>{
+  const setup=fixture()
+  await observer(setup).poll()
+  const state=observerState(setup.dir)
+  await observer({...setup,state}).poll()
+  expect(setup.question).not.toHaveBeenCalled()
+  expect(setup.bot.poll).toHaveBeenLastCalledWith(5)
+  expect(setup.bot.notify).toHaveBeenCalledTimes(1)
+  for(let i=0;i<20;i++)expect(state.reserve(now)).toBe(true)
+  expect(observerState(setup.dir).reserve(now)).toBe(false)
+  expect(state.reserve(now+day)).toBe(true)
+})
+test('app outage uses independent Prometheus probe and de-duplicates alert',async()=>{
+  const setup=fixture()
+  const api=monitoringApi('http://app:3100','token','http://prometheus:9090',async url=>{
+    if(String(url).startsWith('http://app:')) throw Error('network')
+    return Response.json({data:{result:[{value:[0,'0']}]}})
+  })
+  const job=observer({...setup,api})
+  for(let i=0;i<3;i++) await job.tick(now)
+  expect(setup.bot.notify).toHaveBeenCalledTimes(1)
+  expect(setup.bot.notify.mock.calls[0][0]).toContain('Prometheus не получает ответ')
+})
+const request=(name:string,period:string)=>Response.json({choices:[{message:{content:null,tool_calls:[{
+  id:'id',type:'function',function:{name,arguments:JSON.stringify({period})}
+}]}}],usage:{cost:1}})
+test('question → Polza tool → authenticated monitoring API → facts → answer, both calls tracked',async()=>{
+  const {db,read}=fixture()
+  const fetchApi=vi.fn(async(_url:unknown,_options?:RequestInit)=>Response.json({...read('7d',now),calls:2,failures:1,errors:{'HTTP 503':1}}))
+  const api=monitoringApi('http://app:3100','only-read','http://prometheus:9090',fetchApi)
+  const send=vi.fn(async(_url:unknown,_options?:RequestInit)=>request('getErrors','7d'))
+  send.mockResolvedValueOnce(request('getErrors','7d')).mockResolvedValueOnce(Response.json({
+    choices:[{message:{content:'Одна ошибка.'}}],usage:{cost:2}
+  }))
+  const answer=await track('observer',()=>ask('Что случилось за неделю?',now,{
+    key:'mock',model:'test',api,reserve:()=>true,usedTool,failCall,
+    call:(url,options)=>modelCall(send,String(url),options||{})
+  }),db)
+  const [url,opts]=fetchApi.mock.calls[0]
+  expect(url).toBe('http://app:3100/api/v1/monitor?from='+(now-7*day)+'&to='+now)
+  expect(opts?.headers).toEqual({Authorization:'Bearer only-read'})
+  const result=JSON.parse(String(send.mock.calls[1][1]?.body)).messages.at(-1)
+  expect(result).toMatchObject({role:'tool',tool_call_id:'id'})
+  expect(result.content).toContain('HTTP 503')
+  expect(answer).toMatch(/Одна ошибка.*\n[\s\S]*HTTP 503/)
+  const calls=db.range(0,Date.now()+1000)
+  expect(calls.map(c=>c.rub)).toEqual([1,2])
+  expect(calls[0].tools).toEqual(['getErrors'])
+  expect(calls.every(c=>c.origin==='observer')).toBe(true)
+})
+test('unrecognized tool or range cannot trigger an arbitrary request',async()=>{
+  const {api}=fixture()
+  for(const [tool,period] of [['write','7d'],['getSummary','99d']]){
+    const error=vi.fn()
+    await ask('test',now,{api,key:'mock',model:'test',reserve:()=>true,call:async()=>request(tool,period),usedTool:vi.fn(),failCall:error})
+    expect(error).toHaveBeenCalledWith('schema')
+  }
+  expect(api.read.mock.calls).toEqual([['5m',now],['5m',now]])
+})
+test('Polza outage falls back to deterministic summary',async()=>{
+  const {api}=fixture()
+  const answer=await ask('test',now,{api,key:'mock',model:'test',reserve:()=>true,
+    call:async()=>new Response(null,{status:503}),usedTool,failCall})
+  expect(answer).toContain('ИИ недоступен')
+  expect(api.read).toHaveBeenCalledWith('5m',now)
+})

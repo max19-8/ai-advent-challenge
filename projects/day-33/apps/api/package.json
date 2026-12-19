@@ -1,0 +1,24 @@
+{
+  "name": "@travel/api",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@travel/shared": "workspace:*",
+    "@nestjs/core": "12.7.0",
+    "@nestjs/common": "12.7.0",
+    "@nestjs/platform-express": "12.7.0",
+    "zod": "4.6.7",
+    "rxjs": "^7.8.2",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "tsx": "4.23.16",
+    "esbuild": "^0.27.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "esbuild src/main.ts src/observer.ts --platform=node --packages=external --bundle --outdir=dist --alias:@travel/shared=../../packages/shared/src/index.ts",
+    "check": "tsc --noEmit"
+  }
+}

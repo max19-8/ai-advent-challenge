@@ -1,0 +1,77 @@
+.monitor{max-width:1390px;padding-inline:4%;font-variant-numeric:tabular-nums}
+.monitor header a:first-child{font-size:21px;font-weight:700;letter-spacing:-.04em;text-decoration:none}
+.monitor header button{font:600 14px system-ui;letter-spacing:0;text-decoration:underline;text-underline-offset:4px}
+.monitor h1{font-size:clamp(36px,4.7vw,62px);margin:0}
+.monitor h2{font-size:30px;margin:0 0 18px;letter-spacing:-.035em}
+.monitor .sign-in{max-width:455px;margin:clamp(34px,12vh,120px) auto;padding:clamp(22px,4vw,42px);box-shadow:0 18px 62px #2644320a}
+.sign-in small{color:#a3431d}
+.sign-in h1{font-size:clamp(32px,4.5vw,46px);margin:14px 0}
+.sign-in input{display:block;margin-top:6px;padding:12px;border-radius:14px;background:#fcfcf9;border:1px solid #ccd6cc;font:400 16px system-ui;width:100%}
+.sign-in button{width:100%;margin-top:10px}
+.monitor .m-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.monitor .intro{margin:38px 0 20px}
+.monitor .freshness{justify-content:flex-start;color:#53655e;font-size:14px;margin-bottom:20px}
+.freshness button{margin-left:auto;text-decoration:underline;text-underline-offset:4px}
+.monitor .health{font-weight:600}
+.health::before{display:inline-block;content:'';width:9px;height:9px;margin-right:7px;border-radius:50%;background:currentColor}
+.monitor .bad{color:#ae3a1d}
+.health.ok{color:#207257}
+.monitor .switch,.monitor .metric-picker{display:flex;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:550;gap:4px}
+.monitor .switch{padding:4px;background:#e6ede6;border-radius:20px}
+.monitor .switch button,.monitor .metric-picker button{padding:8px 13px;border-radius:20px}
+.monitor .switch button:hover,.monitor .metric-picker button:hover{background:#d9e6dd}
+.monitor .switch button[aria-pressed=true],.monitor .metric-picker button[aria-pressed=true]{color:white;background:#174939}
+.monitor .summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.summary>div{border:1px solid #e3e6de;border-radius:20px;background:white;padding:clamp(14px,1.5vw,24px);font-size:14px;overflow-wrap:anywhere}
+.summary span{font-weight:600}
+.summary strong,.budget>strong{font:550 clamp(21px,2vw,30px)/1.35 system-ui;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.summary strong{display:block;margin:6px 0}
+.summary p{font-size:13px}
+.monitor .m-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(295px,1fr);gap:14px;margin:14px 0}
+.monitor .distributions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.monitor .panel{overflow-wrap:anywhere}
+.monitor .budget{background:#174939;color:#fff;border-color:#174939}
+.budget p{font-size:14px;color:#d1e3d7}
+.budget .m-row{font-size:14px;margin-top:10px;gap:8px}
+.budget h3{font-size:14px;border-top:1px solid #ffffff38;padding-top:17px}
+.budget progress{margin:14px 0;width:100%;height:8px;display:block;appearance:none;border:0;background:#396857;border-radius:6px;overflow:hidden}
+.budget progress::-webkit-progress-bar{background:#396857}
+.budget progress::-webkit-progress-value{background:#ffa071}
+.budget progress::-moz-progress-bar{background:#ffa071}
+.monitor .metric-picker button{padding:6px 10px;font-size:13px;background:#f1f5f0}
+.monitor .quiet{font-size:15px;margin:24px 0}
+.monitor .plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.plot svg{width:100%;min-width:0;height:158px;cursor:crosshair;touch-action:pan-y}
+.plot .scale{display:flex;flex-direction:column;justify-content:space-between}
+.monitor .bucket{font-size:14px;color:#174939;font-weight:600;margin:16px 0 10px}
+.monitor .axis,.monitor .scale{font-size:12px;color:#53655e}
+.monitor .axis{display:flex;justify-content:space-between;margin:4px 0 10px}
+.monitor .measure{margin-top:12px}
+.measure div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.measure meter{display:block;width:100%;height:14px;appearance:none;background:transparent;border:none}
+.measure meter::-webkit-meter-bar{background:#edf1ea;border:none}
+.measure meter::-webkit-meter-optimum-value{background:#348369;border-radius:6px}
+.distributions section:last-child meter::-webkit-meter-optimum-value{background:#d26339}
+.measure meter::-moz-meter-bar{background:#348369}
+.monitor .ranking h2{margin:0}
+.monitor .table-wrap{overflow-x:auto;margin-top:20px}
+.monitor table{border-collapse:collapse;text-align:left;font-size:14px;width:100%;white-space:nowrap}
+.monitor th,.monitor td{padding:12px;border-bottom:1px solid #e3e6de}
+.monitor th{font-size:13px;color:#53655e;background:#f6f8f5;font-weight:550}
+.monitor td p{font-size:12px}
+@media(max-width:980px){
+  .monitor .summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .monitor .m-grid{grid-template-columns:minmax(0,1fr)}
+  .monitor .summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .monitor .summary>div:last-child{grid-column:1/-1}
+  .monitor .summary>div:last-child strong{display:inline-block;margin:0 10px}
+  .monitor .intro{margin:24px 0 16px}
+  .monitor .freshness{gap:6px 12px;font-size:13px}
+  .monitor .freshness span:nth-child(2){order:3;width:100%}
+  .monitor .panel:not(.sign-in){padding:18px;border-radius:18px}
+  .monitor .switch button{font-size:13px;padding:9px}
+  .monitor header a:first-child{font-size:18px}
+  .monitor .summary p{font-size:12px}
+}
