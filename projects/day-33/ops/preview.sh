@@ -25,6 +25,12 @@ case "${1:-up}" in
   incident)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose exec -T app node --input-type=module" < ops/preview/incident.mjs
     exit 0 ;;
+  notifications)
+    folder=$(mktemp -d)
+    trap 'rm -rf "$folder"' EXIT
+    pnpm --filter @travel/api exec esbuild ../../ops/preview/notifications.ts --platform=node --bundle --packages=external --outfile="$folder/check.cjs"
+    "${ssh_admin[@]}" "$dest" "cd $remote && curl -fsS http://127.0.0.1:3310/api/v1/health | grep -q preview-day-33 && docker compose exec -T observer node --input-type=commonjs -" < "$folder/check.cjs"
+    exit 0 ;;
   observer)
     pnpm --filter @travel/api run build
     "${ssh_admin[@]}" "$dest" "cd $remote && bash -ec '
@@ -64,7 +70,7 @@ case "${1:-up}" in
   down)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose down && : > telegram.env"
     exit 0 ;;
-  *) echo 'Usage: bash ops/preview.sh [up|open|check|observer|telegram|incident|down]' >&2; exit 2 ;;
+  *) echo 'Usage: bash ops/preview.sh [up|open|check|notifications|observer|telegram|incident|down]' >&2; exit 2 ;;
 esac
 if [[ -s "$HOME/.local/share/travel-explorer/monitor-token" ]]; then
   tr -d '\n' < "$HOME/.local/share/travel-explorer/monitor-token" | pbcopy

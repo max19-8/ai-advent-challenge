@@ -62,3 +62,8 @@ done
 preflight ok
 grep -q '@test' "$tmp/result"
 echo 'Telegram preflight OK'
+ssh(){
+  bash -n -c "${!#}" && node --require ./tests/notifications.cjs --input-type=commonjs -
+}
+export -f ssh
+bash ops/preview.sh notifications
