@@ -35,3 +35,4 @@
 | 29 | [Оптимизация локальной LLM](projects/day-29/) |
 | 30 | [Гибридная LLM — локально и в облаке](projects/day-30/) |
 | 31 | [Travel Explorer · свой AI-сервис с нуля](projects/day-31/) |
+| 32 | [Travel Explorer · агент внутри продукта](projects/day-32/) · [Код агента](projects/day-32/apps/api/src/agent.ts) |
