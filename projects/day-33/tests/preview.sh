@@ -38,3 +38,27 @@ export -f ssh
 printf '%s\r\n\n12345\r\n' "$dummy" | bash ops/preview.sh telegram >"$tmp/result" 2>&1
 printf '%s\n12345\n' "$dummy" | cmp - "$tmp/input"
 ! grep -Fq "$dummy" "$tmp/result"
+# Run the same preflight with simulated responses. Never forward raw errors.
+sed -n '/^import {readFileSync}/,/^console.log("Telegram @/p' ops/preview/telegram.sh > "$tmp/preflight.mjs"
+cat > "$tmp/mock.mjs" <<'JS'
+globalThis.fetch=async url=>{
+  const mode=process.env.MODE
+  if(mode==="timeout")throw new DOMException(url,"TimeoutError")
+  if(mode==="dns")throw new Error(url,{cause:{code:"EAI_AGAIN"}})
+  if(mode==="html")return new Response(url,{status:403})
+  if(mode==="token")return Response.json({ok:false,description:url},{status:401})
+  if(mode==="chat"&&url.endsWith("/getChat"))return Response.json({ok:false},{status:400})
+  return Response.json({ok:true,result:{id:12345,type:"private",username:"test"}})
+}
+JS
+preflight(){
+  printf '%s\n12345\n' "$dummy" | APP_VERSION=preview-day-33 MODE="$1" node --import "$tmp/mock.mjs" "$tmp/preflight.mjs" >"$tmp/result" 2>&1
+}
+for pair in timeout:TIMEOUT dns:EAI_AGAIN html:INVALID_JSON token:401 chat:400; do
+  if preflight "${pair%:*}"; then exit 1; fi
+  grep -q "${pair#*:}" "$tmp/result"
+  if grep -Fq "$dummy" "$tmp/result"; then exit 1; fi
+done
+preflight ok
+grep -q '@test' "$tmp/result"
+echo 'Telegram preflight OK'
