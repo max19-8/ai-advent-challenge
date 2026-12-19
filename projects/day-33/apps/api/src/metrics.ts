@@ -76,7 +76,8 @@ export function usedTool(name:string){
   const call=scope.getStore()?.call
   if(call && /^[A-Za-z]{1,40}$/.test(name))call.tools.push(name)
 }
-export function failCall(error:'tool'|'schema'){
+export type SchemaIssue='response'|'no_tool'|'duplicate_id'|'unknown_tool'|'arguments'|'periods'|'empty_answer'|'unexpected_tool'|'truncated'
+export function failCall(error:'tool'|'schema'|`schema:${SchemaIssue}`){
   const call=scope.getStore()?.call
   if(call) call.error??=error
 }

@@ -25,6 +25,18 @@ case "${1:-up}" in
   incident)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose exec -T app node --input-type=module" < ops/preview/incident.mjs
     exit 0 ;;
+  diagnostics)
+    "${ssh_admin[@]}" "$dest" "cd $remote && docker compose exec -T observer node --input-type=module -" <<'JS'
+import {DatabaseSync} from 'node:sqlite'
+const db=new DatabaseSync('/srv/data/monitor.sqlite',{readOnly:true})
+const rows=db.prepare("SELECT at,data FROM calls WHERE json_extract(data,'$.origin')='observer' ORDER BY at DESC LIMIT 20").all()
+db.close()
+for(const row of rows.reverse()){
+  const c=JSON.parse(row.data)
+  console.log(new Date(Number(row.at)+14400000).toISOString().slice(0,19),'шаг',c.step,'HTTP',c.status,c.error??'OK',c.tools)
+}
+JS
+    exit 0 ;;
   notifications)
     folder=$(mktemp -d)
     trap 'rm -rf "$folder"' EXIT
@@ -70,7 +82,7 @@ case "${1:-up}" in
   down)
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose down && : > telegram.env"
     exit 0 ;;
-  *) echo 'Usage: bash ops/preview.sh [up|open|check|notifications|observer|telegram|incident|down]' >&2; exit 2 ;;
+  *) echo 'Usage: bash ops/preview.sh [up|open|check|diagnostics|notifications|observer|telegram|incident|down]' >&2; exit 2 ;;
 esac
 if [[ -s "$HOME/.local/share/travel-explorer/monitor-token" ]]; then
   tr -d '\n' < "$HOME/.local/share/travel-explorer/monitor-token" | pbcopy

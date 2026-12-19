@@ -111,7 +111,7 @@ test('unrecognized tool or range cannot trigger an arbitrary request',async()=>{
   for(const [tool,period] of [['write','7d'],['getSummary','99d']]){
     const error=vi.fn()
     await ask('test',now,{api,key:'mock',model:'test',reserve:()=>true,call:async()=>request(tool,period),usedTool:vi.fn(),failCall:error})
-    expect(error).toHaveBeenCalledWith('schema')
+    expect(error).toHaveBeenCalledWith(tool==='write'?'schema:unknown_tool':'schema:arguments')
   }
   expect(api.read.mock.calls).toEqual([['5m',now],['5m',now]])
 })
@@ -154,4 +154,16 @@ test('yesterday excludes current budget and live availability even when today ha
   expect(yesterday).not.toMatch(/Сегодня|12 ₽|без цены|Prometheus/)
   expect(yesterday).toContain('Расход за период: 0 ₽')
   expect(await status(api,'5m',now)).toContain('Сегодня учтено 12 ₽')
+})
+
+test('schema diagnostics keep only the failure category even for HTTP 200',async()=>{
+  const {api,db}=fixture()
+  for(const choice of [{message:{content:'private'}},{message:{},finish_reason:'length'},{invalid:'private'}]){
+    const send=async()=>Response.json({choices:[choice]})
+    await track('observer',()=>ask('private',now,{api,key:'mock',model:'test',reserve:()=>true,
+      call:(url,opts)=>modelCall(send,String(url),opts||{}),usedTool,failCall}),db)
+  }
+  const rows=db.range(0,Date.now()+1000)
+  expect(rows.map(r=>r.error).sort()).toEqual(['schema:no_tool','schema:response','schema:truncated'])
+  expect(JSON.stringify(rows)).not.toContain('private')
 })
