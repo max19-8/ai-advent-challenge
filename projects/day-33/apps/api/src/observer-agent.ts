@@ -29,7 +29,7 @@ const down=(up:boolean|null)=>'API мониторинга недоступен. 
   up?'Prometheus видит сервис. Проверьте доступ к API.':'Prometheus не получает ответ от сервиса.')
 
 export async function status(api:MetricsReader,period:Period,now:number){
-  try{return formatReport(await api.read(period,now))}
+  try{return formatReport(await api.read(period,now),period)}
   catch{return down(await api.probe())}
 }
 
@@ -81,9 +81,9 @@ export async function ask(question:string,now:number,opts:AgentOptions){
   messages.push({role:'assistant',...first})
   for(const {operation,action} of batch){
     opts.usedTool(operation.name)
-    messages.push({role:'tool',tool_call_id:action.id,content:formatReport(report,operation.focus)})
+    messages.push({role:'tool',tool_call_id:action.id,content:formatReport(report,batch[0].period,operation.focus)})
   }
-  const facts=formatReport(report,batch.length===1?batch[0].operation.focus:'summary')
+  const facts=formatReport(report,batch[0].period,batch.length===1?batch[0].operation.focus:'summary')
   if(!report.calls) return facts
   try{
     const answer=await request(false)

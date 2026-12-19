@@ -67,7 +67,7 @@ export function observer({api,bot,state,question}:Options){
     // Catch up once if the VPS was rebooted after 09:00 Ulyanovsk time.
     if(data.daily!==today && now>=midnight(now)+9*3600000){
       const report=await api.read('yesterday',now)
-      await bot.notify('Отчёт за вчера\n'+formatReport(report))
+      await bot.notify('Отчёт за вчера\n'+formatReport(report,'yesterday'))
       save({daily:today})
     }
   }

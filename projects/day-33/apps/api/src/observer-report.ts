@@ -67,16 +67,17 @@ function top(rows:Call[],cost:boolean){
   return rows.slice(0,3).map(c=>[c.id.slice(0,8),stamp(c.at),c.origin,c.model,
     cost?(c.rub===null?'цена неизвестна':(c.estimated?'≈':'')+rub(c.rub)):c.ms+' мс'].join(' · ')).join('\n')||'нет данных'
 }
-export function formatReport(r:Report,focus:Focus='summary'){
-  const lines=['Travel Explorer · '+stamp(r.from)+' — '+stamp(r.to)+' (UTC+4)',
-    'Доступность по последней проверке Prometheus: '+(r.prometheusUp===null?'нет данных':r.prometheusUp?'доступен':'нет ответа'),
-    'Вызовов: '+r.calls+' · повторов: '+r.retries,
-    'Ошибки: '+failures(r)]
-  if(focus==='cost'||focus==='summary') lines.push('Сегодня учтено '+rub(r.todayRub)+' из '+rub(r.budgetRub)+
+export function formatReport(r:Report,period:Period,focus:Focus='summary'){
+  const lines=['Travel Explorer · '+stamp(r.from)+' — '+stamp(r.to)+' (UTC+4)']
+  if(period!=='yesterday') lines.push('Доступность по последней проверке Prometheus: '+(r.prometheusUp===null?'нет данных':r.prometheusUp?'доступен':'нет ответа'))
+  lines.push('Вызовов: '+r.calls+' · повторов: '+r.retries,
+    'Ошибки: '+failures(r))
+  if(focus==='cost'||focus==='summary') lines.push('Расход за период: '+costs(r))
+  if(period!=='yesterday' && (focus==='cost'||focus==='summary')) lines.push('Сегодня учтено '+rub(r.todayRub)+' из '+rub(r.budgetRub)+
     (r.todayUnknownCosts?' · без цены: '+r.todayUnknownCosts:''))
   if(!r.calls) return lines.join('\n')
   if(focus==='summary'||focus==='cost'){
-    lines.push('Расход: '+costs(r),'Чат: '+costs(r.byOrigin.chat)+' · оценка: '+costs(r.byOrigin.assessment)+' · наблюдатель: '+costs(r.byOrigin.observer),
+    lines.push('Чат: '+costs(r.byOrigin.chat)+' · оценка: '+costs(r.byOrigin.assessment)+' · наблюдатель: '+costs(r.byOrigin.observer),
       'Токены вход / выход: '+r.input+' / '+r.output+(r.unknownTokens?' · без данных: '+r.unknownTokens:''),
       'Самые дорогие вызовы:\n'+top(r.expensive,true))
   }

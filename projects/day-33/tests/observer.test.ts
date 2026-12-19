@@ -2,7 +2,7 @@ import {test,expect,vi,afterEach} from 'vitest'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {ask} from '../apps/api/src/observer-agent.ts'
+import {ask,status} from '../apps/api/src/observer-agent.ts'
 import {monitoringApi,windowFor,type Period} from '../apps/api/src/observer-report.ts'
 import {observer,observerState} from '../apps/api/src/observer-runtime.ts'
 import {MetricsStore,track,modelCall,usedTool,failCall,day} from '../apps/api/src/metrics.ts'
@@ -34,6 +34,8 @@ test('09:00 Ulyanovsk, yesterday, daily report persists across restart',async()=
   await observer({...setup,state:observerState(setup.dir)}).tick(now+50000)
   expect(setup.bot.notify).toHaveBeenCalledTimes(1)
   expect(setup.bot.notify.mock.calls[0][0]).toContain('2026-12-18 00:00 — 2026-12-19 00:00')
+  expect(setup.bot.notify.mock.calls[0][0]).not.toMatch(/Сегодня учтено|Prometheus/)
+  expect(setup.bot.notify.mock.calls[0][0]).toContain('Расход за период: 0 ₽')
   expect(windowFor('30d',now)).toEqual({from:now-day*30,to:now})
 })
 test('spike and budget alerts fire once, retry failed send and rearm after recovery',async()=>{
@@ -143,4 +145,13 @@ test('daily fallback distinguishes quota from provider errors',async()=>{
   expect(await ask('Сегодня?',now,opts)).toContain('дневной лимит')
   expect(await ask('Сегодня?',now,{...opts,reserve:()=>true})).toContain('HTTP 401')
   expect(api.read.mock.calls).toEqual([['today',now],['today',now]])
+})
+
+test('yesterday excludes current budget and live availability even when today has spending',async()=>{
+  const {api,read}=fixture()
+  api.read.mockResolvedValue({...read('yesterday',now),todayRub:12,todayUnknownCosts:3})
+  const yesterday=await status(api,'yesterday',now)
+  expect(yesterday).not.toMatch(/Сегодня|12 ₽|без цены|Prometheus/)
+  expect(yesterday).toContain('Расход за период: 0 ₽')
+  expect(await status(api,'5m',now)).toContain('Сегодня учтено 12 ₽')
 })
