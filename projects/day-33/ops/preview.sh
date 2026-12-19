@@ -26,11 +26,22 @@ case "${1:-up}" in
     "${ssh_admin[@]}" "$dest" "cd $remote && docker compose exec -T app node --input-type=module" < ops/preview/incident.mjs
     exit 0 ;;
   telegram)
-    read -rs -p 'Токен отдельного бота из BotFather: ' bot
+    export LC_ALL=C
+    read -rs -p 'Токен бота из BotFather целиком, включая цифры до двоеточия: ' bot
     echo
-    read -rs -p 'Ваш числовой Telegram ID: ' owner
-    echo
-    [[ $bot =~ ^[0-9]+:[A-Za-z0-9_-]{20,}$ && $owner =~ ^[1-9][0-9]{0,15}$ ]] || { echo 'Проверьте формат токена и ID'; exit 2; }
+    bot=${bot%$'\r'}
+    if ! [[ $bot =~ ^[0-9]+:[A-Za-z0-9_-]{20,}$ ]]; then
+      echo 'Неверный формат токена. Скопируйте только строку вида 123456789:ABC… из BotFather.' >&2
+      exit 2
+    fi
+    for attempt in 1 2 3; do
+      read -rs -p 'Ваш личный Telegram ID (только цифры): ' owner || exit 2
+      echo
+      owner=${owner%$'\r'}
+      if [[ $owner =~ ^[1-9][0-9]{0,15}$ ]]; then break; fi
+      echo 'Неверный формат Telegram ID. Нужны только цифры без Id:, @ и пробелов.' >&2
+      if [[ $attempt == 3 ]]; then exit 2; fi
+    done
     script=$(base64 < ops/preview/telegram.sh | tr -d '\n')
     printf '%s\n%s\n' "$bot" "$owner" |
       "${ssh_admin[@]}" "$dest" "bash -c \"\$(echo $script | base64 -d)\""

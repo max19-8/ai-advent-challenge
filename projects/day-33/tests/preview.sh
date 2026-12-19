@@ -24,7 +24,17 @@ console.log("Preview config OK")
 for file in ops/preview.sh ops/preview/*.sh; do bash -n "$file"; done
 for file in ops/preview/*.mjs; do node --check "$file"; done
 # Invalid input must be rejected locally before any SSH operation.
+export tmp
 ssh(){ touch "$tmp/ssh-called"; return 1; }
 export -f ssh
-if printf 'invalid\n12345\n' | bash ops/preview.sh telegram >/dev/null; then exit 1; fi
+dummy=123456789:abcdefghijklmnopqrstu
+if printf 'invalid\n12345\n' | bash ops/preview.sh telegram >"$tmp/result" 2>&1; then exit 1; fi
+grep -q 'формат токена' "$tmp/result"
+if printf '%s\n@name\n' "$dummy" | bash ops/preview.sh telegram >"$tmp/result" 2>&1; then exit 1; fi
+grep -q 'формат Telegram ID' "$tmp/result"
 test ! -e "$tmp/ssh-called"
+ssh(){ cat > "$tmp/input"; }
+export -f ssh
+printf '%s\r\n\n12345\r\n' "$dummy" | bash ops/preview.sh telegram >"$tmp/result" 2>&1
+printf '%s\n12345\n' "$dummy" | cmp - "$tmp/input"
+! grep -Fq "$dummy" "$tmp/result"
