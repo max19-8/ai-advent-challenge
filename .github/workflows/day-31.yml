@@ -1,8 +1,8 @@
-name: Travel Explorer · День 34
+name: Travel Explorer · День 35
 on:
   pull_request:
     paths:
-      - 'projects/day-34/**'
+      - 'projects/day-35/**'
       - '.github/workflows/day-31.yml'
   push:
     branches: [main]
@@ -11,7 +11,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: projects/day-34
+    working-directory: projects/day-35
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -24,10 +24,10 @@ jobs:
       - run: npm install -g pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check && pnpm run test && pnpm run build
-      - run: node tests/offline-api.mjs
-      - run: bash tests/compare.sh
+      - run: pnpm run lens:setup
+      - run: node tests/offline-api.mjs --lens
+      - run: node --test tests/lens/sources.test.mjs
       - run: bash tests/deploy.sh
-      - run: bash tests/preview.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run e2e
       - run: bash tests/drill.sh
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: travel-android-${{ github.sha }}
-          path: projects/day-34/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
+          path: projects/day-35/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
           if-no-files-found: error
           retention-days: 14
   publish:
@@ -82,14 +82,14 @@ jobs:
       - id: image
         uses: docker/build-push-action@v6
         with:
-          context: projects/day-34
+          context: projects/day-35
           push: true
           tags: ghcr.io/max19-8/ai-advent-challenge/travel:${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/max19-8/ai-advent-challenge
   deploy:
-    needs: [publish, android]
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -120,3 +120,12 @@ jobs:
             ssh -T -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
               -o StrictHostKeyChecking=yes -o HostKeyAlias=travel-vps \
               -o UserKnownHostsFile=ops/known_hosts "$VPS_USER@$VPS_HOST" deploy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Verify public Travel Lens with a catalog image
+        run: |
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then exit 0; fi
+          npm install -g pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          node tests/public-lens.mjs
