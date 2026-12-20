@@ -1,0 +1,7 @@
+travel.62-113-107-210.sslip.io {
+  encode gzip
+  request_body {
+    max_size 32KB
+  }
+  reverse_proxy app:3100
+}

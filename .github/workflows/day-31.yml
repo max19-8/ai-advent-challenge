@@ -1,8 +1,8 @@
-name: Travel Explorer · День 33
+name: Travel Explorer · День 34
 on:
   pull_request:
     paths:
-      - 'projects/day-33/**'
+      - 'projects/day-34/**'
       - '.github/workflows/day-31.yml'
   push:
     branches: [main]
@@ -11,7 +11,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: projects/day-33
+    working-directory: projects/day-34
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -24,6 +24,8 @@ jobs:
       - run: npm install -g pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check && pnpm run test && pnpm run build
+      - run: node tests/offline-api.mjs
+      - run: bash tests/compare.sh
       - run: bash tests/deploy.sh
       - run: bash tests/preview.sh
       - run: pnpm exec playwright install --with-deps chromium
@@ -58,7 +60,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: travel-android-${{ github.sha }}
-          path: projects/day-33/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
+          path: projects/day-34/artifacts/travel-${{ github.event_name == 'pull_request' && 'preview' || 'signed' }}.apk
           if-no-files-found: error
           retention-days: 14
   publish:
@@ -80,7 +82,7 @@ jobs:
       - id: image
         uses: docker/build-push-action@v6
         with:
-          context: projects/day-33
+          context: projects/day-34
           push: true
           tags: ghcr.io/max19-8/ai-advent-challenge/travel:${{ github.sha }}
           labels: |

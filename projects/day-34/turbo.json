@@ -1,0 +1,22 @@
+{
+  "globalDependencies": ["apps/useAssistant.ts"],
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "check": {
+      "dependsOn": [
+        "^check"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "^check"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    }
+  }
+}

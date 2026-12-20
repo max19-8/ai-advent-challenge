@@ -37,3 +37,4 @@
 | 31 | [Travel Explorer · свой AI-сервис с нуля](projects/day-31/) |
 | 32 | [Travel Explorer · агент внутри продукта](projects/day-32/) · [Код агента](projects/day-32/apps/api/src/agent.ts) |
 | 33 | [Travel Explorer · мониторинг и агент-наблюдатель](projects/day-33/) · [Код наблюдателя](projects/day-33/apps/api/src/observer-agent.ts) |
+| 34 | [Travel Explorer · надёжность и стоимость под нагрузкой](projects/day-34/) · [Сравнение](projects/day-34/tests/compare.ts) |
