@@ -1,0 +1,28 @@
+{
+  "name": "travel-explorer",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lens:setup": "bash ops/lens/setup.sh",
+    "start": "pnpm run lens:setup && node ops/init-local-env.mjs && pnpm run build && pnpm --filter @travel/api start",
+    "dev": "pnpm --parallel --filter @travel/web --filter @travel/api dev",
+    "check": "turbo run check",
+    "build": "turbo run build",
+    "test": "vitest run tests/*.test.ts",
+    "drill": "bash tests/drill.sh",
+    "e2e": "playwright test",
+    "mobile": "pnpm --filter @travel/mobile dev",
+    "apk": "bash ops/apk.sh",
+    "verify": "bash ops/check.sh"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "@types/node": "26.6.12",
+    "turbo": "2.11.14",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.66.0"
+  }
+}
