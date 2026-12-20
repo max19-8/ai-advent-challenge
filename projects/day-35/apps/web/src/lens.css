@@ -1,0 +1,32 @@
+.catalog-intro,.lens-bar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lens-entry{display:flex;align-items:center;gap:10px;background:#174939;color:white;padding:13px 22px;border-radius:40px;white-space:nowrap;font-weight:600}
+.lens-entry:hover{background:#25624f}
+.lens-bar{padding:20px 0}
+.lens-bar .back{margin:0}
+.lens-bar small{color:#a34420}
+.lens-stage{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:32px;background:#e6eee5;border-radius:26px;padding:clamp(24px,4vw,54px);overflow:hidden}
+.lens-stage.over{outline:3px dashed #23634d;outline-offset:-8px}
+.lens-stage h1{margin:0 0 20px}
+.lens-stage p{max-width:440px;margin:12px 0 20px}
+.lens-stage [data-slot]{gap:10px}
+.lens-hint{font-size:13px;line-height:1.4;margin-top:12px;color:#496255;max-width:400px}
+.prints{position:relative;aspect-ratio:1.38;pointer-events:none}
+.prints>div{position:absolute;width:65%;padding:2% 2% 6%;background:#fff;box-shadow:0 10px 22px #203d332b;transform:rotate(-11deg)}
+.prints>div+div{bottom:0;right:0;transform:rotate(10deg)}
+.prints .picture{aspect-ratio:1.08}
+.lens-stage.filled{grid-template-columns:0.9fr 1.1fr;padding:24px}
+.lens-shot{position:relative;overflow:hidden;border-radius:16px;background:#193b31}
+.lens-shot img{width:100%;height:290px;object-fit:contain}
+.lens-shot i{position:absolute;background:#eaffb8;box-shadow:0 0 14px #d6ff86;height:2px;left:0;right:0;top:50%;animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes sweep{from{top:2%}to{top:98%}}
+@media(prefers-reduced-motion:reduce){.lens-shot i{animation:none}}
+.lens-change{display:inline-block;margin:16px 18px 0 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.lens-results{margin:28px 0 8px}
+.lens [role=status]{margin:20px 0}
+@media(max-width:720px){
+.catalog-intro{align-items:flex-start;flex-direction:column}
+.lens-stage,.lens-stage.filled{grid-template-columns:1fr;gap:18px;padding:20px}
+.prints{width:65%;max-width:240px;margin:6px auto}
+.lens-shot img{height:195px}
+.lens-stage h2,.lens-results{font-size:30px}
+}

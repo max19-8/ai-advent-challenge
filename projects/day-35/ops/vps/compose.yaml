@@ -1,0 +1,56 @@
+name: travel-explorer
+services:
+  app:
+    image: &image ghcr.io/max19-8/ai-advent-challenge/travel@${DIGEST:?missing digest}
+    restart: unless-stopped
+    env_file:
+      - /etc/travel-explorer/app.env
+      - /etc/travel-explorer/monitoring.env
+      - /etc/travel-explorer/dashboard.env
+    environment:
+      APP_VERSION: ${REVISION:?missing revision}
+      PROMETHEUS_URL: http://prometheus:9090
+      TRUST_PROXY: "1"
+    volumes:
+      - usage:/srv/data
+    logging: &logging
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+  observer:
+    extends: {file: ./monitoring.yaml, service: observer}
+    profiles: [monitoring]
+    image: *image
+    env_file:
+      - /etc/travel-explorer/app.env
+      - /etc/travel-explorer/monitoring.env
+      - /etc/travel-explorer/telegram.env
+    environment:
+      APP_VERSION: ${REVISION:?missing revision}
+    depends_on:
+      app:
+        condition: service_healthy
+  prometheus:
+    extends: {file: ./monitoring.yaml, service: prometheus}
+    profiles: [monitoring]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    logging: *logging
+volumes:
+  usage:
+  metrics:
+  certificates:
+  caddy_config:

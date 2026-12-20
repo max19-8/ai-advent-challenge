@@ -1,0 +1,12 @@
+travel.62-113-107-210.sslip.io {
+  encode gzip
+  @lens path /api/v1/lens/*
+  request_body @lens {
+    max_size 450KB
+  }
+  @regular not path /api/v1/lens/*
+  request_body @regular {
+    max_size 32KB
+  }
+  reverse_proxy app:3100
+}
