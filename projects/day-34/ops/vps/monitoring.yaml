@@ -1,0 +1,47 @@
+# Shared by local Compose and the VPS. No host ports, no secrets.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: 128MiB
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=128MB
+      - --query.max-concurrency=2
+      - --query.max-samples=100000
+      - --query.timeout=5s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 10s
+    logging: &logging
+      driver: local
+      options: {max-size: "5m", max-file: "2"}
+  observer:
+    restart: unless-stopped
+    command: ["node", "dist/observer.js"]
+    mem_limit: 160m
+    environment:
+      API_URL: http://app:3100
+      PROMETHEUS_URL: http://prometheus:9090
+      NODE_OPTIONS: --max-old-space-size=96
+    volumes:
+      - usage:/srv/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const t=require('node:fs').statSync('/srv/data/observer.heartbeat').mtimeMs;process.exit(Date.now()-t<90000?0:1)"
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *logging

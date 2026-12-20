@@ -1,0 +1,8 @@
+services:
+  app:
+    image: travel-day34-drill:local
+    command: ["node", "--import", "/tmp/fault.mjs", "dist/main.js"]
+    volumes:
+      - ./tests/fault.mjs:/tmp/fault.mjs:ro
+  observer:
+    image: travel-day34-drill:local

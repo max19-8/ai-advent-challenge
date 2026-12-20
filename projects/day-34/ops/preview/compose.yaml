@@ -1,0 +1,42 @@
+name: travel-preview-34
+services:
+  app:
+    image: ${IMAGE:?missing local runtime}
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 160m
+    env_file:
+      - /etc/travel-explorer/app.env
+      - /etc/travel-explorer/monitoring.env
+      - /etc/travel-explorer/dashboard.env
+    environment:
+      APP_VERSION: preview-day-34
+      PROMETHEUS_URL: http://prometheus:9090
+      NODE_OPTIONS: --max-old-space-size=96
+    ports:
+      - "127.0.0.1:3410:3100"
+    volumes:
+      - ./dist:/srv/dist:ro
+      - ./web:/srv/web:ro
+      - usage:/srv/data
+  observer:
+    extends: {file: ./monitoring.yaml, service: observer}
+    image: ${IMAGE:?missing local runtime}
+    pull_policy: never
+    env_file:
+      - /etc/travel-explorer/app.env
+      - /etc/travel-explorer/monitoring.env
+      - ./telegram.env
+    volumes:
+      - ./dist:/srv/dist:ro
+    depends_on:
+      app:
+        condition: service_healthy
+  prometheus:
+    extends: {file: ./monitoring.yaml, service: prometheus}
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+volumes:
+  usage:
+  metrics:
