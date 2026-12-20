@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    image: travel-day33:local
+    restart: unless-stopped
+    environment:
+      <<: &common
+        POLZA_API_KEY: ${POLZA_API_KEY:-}
+        POLZA_MODEL: ${POLZA_MODEL:-deepseek/deepseek-v4-flash}
+        APP_VERSION: ${APP_VERSION:-local}
+        OBSERVER_TOKEN: ${OBSERVER_TOKEN:?run node ops/init-local-env.mjs}
+        DAILY_BUDGET_RUB: ${DAILY_BUDGET_RUB:-50}
+        PROMETHEUS_URL: http://prometheus:9090
+      MONITOR_TOKEN: ${MONITOR_TOKEN:?run node ops/init-local-env.mjs}
+      TRUST_PROXY: "1"
+    volumes:
+      - usage:/srv/data
+  observer:
+    extends: {file: ./ops/vps/monitoring.yaml, service: observer}
+    image: travel-day33:local
+    pull_policy: never
+    environment:
+      <<: *common
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:-}
+    depends_on:
+      app:
+        condition: service_healthy
+  prometheus:
+    extends: {file: ./ops/vps/monitoring.yaml, service: prometheus}
+    volumes:
+      - ./ops/vps/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  usage:
+  metrics:
+  caddy_data:
+  caddy_config:

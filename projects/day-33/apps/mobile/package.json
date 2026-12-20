@@ -1,0 +1,22 @@
+{
+  "name": "@travel/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@travel/shared": "workspace:*",
+    "react": "19.3.1",
+    "react-native": "0.88.0",
+    "expo": "58.1.3",
+    "@tanstack/react-query": "5.108.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  },
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo run:android",
+    "bundle": "expo export --platform android",
+    "check": "tsc --noEmit"
+  },
+  "main": "index.ts"
+}

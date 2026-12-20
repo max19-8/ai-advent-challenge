@@ -36,3 +36,4 @@
 | 30 | [Гибридная LLM — локально и в облаке](projects/day-30/) |
 | 31 | [Travel Explorer · свой AI-сервис с нуля](projects/day-31/) |
 | 32 | [Travel Explorer · агент внутри продукта](projects/day-32/) · [Код агента](projects/day-32/apps/api/src/agent.ts) |
+| 33 | [Travel Explorer · мониторинг и агент-наблюдатель](projects/day-33/) · [Код наблюдателя](projects/day-33/apps/api/src/observer-agent.ts) |
